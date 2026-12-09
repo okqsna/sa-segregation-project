@@ -51,8 +51,8 @@ class BoardTests(unittest.TestCase):
         self.assertEqual(neighbor_counts(board, 1, 1, GROUP_A), (1, 2))
         self.assertTrue(is_satisfied(board, 1, 1, "half"))
         self.assertTrue(is_satisfied(board, 1, 1, "third"))
-        self.assertFalse(is_satisfied(board, 0, 0, "half"))
-        self.assertFalse(is_satisfied(board, 0, 0, "third"))
+        with self.assertRaises(ValueError):
+            is_satisfied(board, 0, 0, "half")
 
     def test_isolated_agent(self):
         board = [[0, 0, 0], [0, 1, 0], [0, 0, 0]]

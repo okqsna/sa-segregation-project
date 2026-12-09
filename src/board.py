@@ -49,6 +49,6 @@ def satisfies_rule(same: int, occupied: int, rule: str) -> bool:
 def is_satisfied(board: Board, row: int, col: int, rule: str) -> bool:
     group = board[row][col]
     if group == EMPTY:
-        return False
+        raise ValueError(f"Cell ({row}, {col}) is vacant, not an agent")
     same, occupied = neighbor_counts(board, row, col, group)
     return satisfies_rule(same, occupied, rule)
