@@ -15,7 +15,7 @@ class SimulationResult:
     board: Board
     moves: int
     rounds: int
-    reason: str  # "equilibrium", "no_moves" or "max_rounds"
+    reason: str  # "equilibrium", "no_moves", "cycle" or "max_rounds"
 
 
 def agents(board: Board) -> list[tuple[int, int]]:
@@ -67,19 +67,25 @@ def find_destination(
 def run(
     board: Board, rule: str, seed: int | None = None, max_rounds: int = MAX_ROUNDS,
 ) -> SimulationResult:
-    """Move discontented agents until equilibrium, a stalled round or ``max_rounds``.
+    """Move discontented agents until equilibrium, a stalled round, a cycle or ``max_rounds``.
 
     Each round scans the agents present at its start in row-major order. An
     agent still discontented when its turn comes moves at once, so later agents
     see the updated board. Agents that arrived earlier in the same round are not
-    moved again until the next round. The input board is not modified.
+    moved again until the next round. A cycle is detected when a round starts
+    from a board seen before. The input board is not modified.
     """
     board = [row[:] for row in board]
     rng = Random(seed)
     moves = 0
+    seen: set[tuple[tuple[int, ...], ...]] = set()
     for rounds in range(max_rounds):
         if not discontented(board, rule):
             return SimulationResult(board, moves, rounds, "equilibrium")
+        state = tuple(map(tuple, board))
+        if state in seen:
+            return SimulationResult(board, moves, rounds, "cycle")
+        seen.add(state)
         arrived: set[tuple[int, int]] = set()
         round_moves = 0
         for row, col in agents(board):

@@ -1,12 +1,14 @@
 # sa-segregation-project
 
-Schelling's segregation model with 1D, 2D and 3D starting fields and a 2D simulation.
+Replication of Schelling's (1971) segregation model on a 1D line, a 2D board and a 3D cube.
 
 Python 3.10+; no external dependencies.
 
 ```bash
-python -m src.simulation --seed 42 --rule half   # print a before-and-after board
-python -m unittest -v                            # run all tests
+python -m src.simulation_1d                       # Schelling's Figure 1 line, before and after
+python -m src.simulation --seed 42 --rule half     # 2D board, before and after
+python -m src.simulation_3d --seed 42 --rule half  # 3D cube, layer by layer
+python -m unittest -v                              # run all tests
 ```
 
 ## Board and agent rules
@@ -32,7 +34,7 @@ if board[0][0] != EMPTY:
 
 ## Movement and simulation
 
-`src/simulation.py` moves discontented agents in row-major rounds to the nearest satisfactory vacancy (Manhattan distance), breaking ties with a seeded random choice. `run()` returns the final board, the move and round counts, and the stopping reason (`equilibrium`, `no_moves` or `max_rounds`).
+`src/simulation.py` moves discontented agents in row-major rounds to the nearest satisfactory vacancy (Manhattan distance), breaking ties with a seeded random choice. `run()` returns the final board, the move and round counts, and the stopping reason (`equilibrium`, `no_moves`, `cycle` or `max_rounds`).
 
 ```python
 from src.board import create_board
@@ -42,4 +44,14 @@ result = run(create_board(seed=42), "half", seed=42)
 print(result.moves, result.rounds, result.reason)
 ```
 
-See [Model setup and presentation](docs/model.md) for the paper background and rule definitions, and [Simulation method](docs/simulation.md) for the movement rules.
+The 1D line and 3D cube have their own simulations with the same stopping reasons:
+
+| Field | Module | Movement |
+|---|---|---|
+| 1D line | `src/simulation_1d.py` | Schelling's linear model: squeeze in at the nearest satisfactory gap between two people |
+| 3D cube | `src/simulation_3d.py` | Nearest satisfactory vacancy, as in 2D; `from_nested(create_board_3d(seed))` converts the cube |
+
+## Documentation
+
+- [Model setup and presentation](docs/model.md): paper background and rule definitions (part 1)
+- [Simulation method](docs/simulation.md): movement rules and the choices made translating the hand simulation (part 2)
