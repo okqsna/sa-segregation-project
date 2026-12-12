@@ -1,0 +1,48 @@
+import numpy as np
+import pandas as pd
+from src.board import (EMPTY, GROUP_A, GROUP_B, create_board, neighbor_counts, is_satisfied)
+
+def ci(values):
+    values = np.asarray(values, dtype=float)
+    mean = values.mean()
+    error = 1.96 * values.std(ddof=1) / np.sqrt(len(values))
+    return mean, error
+
+def board_metrics(board, rule, radius=1):
+    positions = [(r, c) for r, row in enumerate(board) for c, cell in enumerate(row) if cell != EMPTY]
+    counts = [neighbor_counts(board, r, c, board[r][c], radius=1) for r, c in positions]
+
+    n = len(positions)
+    shares = [same / occupied for same, occupied in counts if occupied > 0]
+
+    return {
+        "same_share": np.mean(shares) if shares else np.nan,
+        "homogeneous_share": (sum(same == occupied for same, occupied in counts) / n if n else np.nan),
+        "isolated_share": (sum(occupied == 0 for same, occupied in counts) / n if n else np.nan),
+        "unhappy_share": (sum(not is_satisfied(board, r, c, rule, radius) for r, c in positions) / n if n else np.nan)
+    }
+
+def summarize_metrics(experiments, column="rule"):
+    rows = []
+
+    for condition, results in experiments.items():
+        for metric in results[0]["after"]:
+            before = np.array([row["before"][metric] for row in results])
+            after = np.array([row["after"][metric] for row in results])
+
+            before_mean, before_error = ci(before)
+            after_mean, after_error = ci(after)
+            change, change_error = ci(after - before)
+
+            rows.append({
+                column: condition,
+                "metric": metric,
+                "before_mean": before_mean,
+                "before_ci95": before_error,
+                "after_mean": after_mean,
+                "after_ci95": after_error,
+                "change_mean": change,
+                "change_ci95": change_error
+            })
+
+    return pd.DataFrame(rows)

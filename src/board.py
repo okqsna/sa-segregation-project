@@ -31,8 +31,17 @@ def create_board_1d(seed: int | None = None) -> Board1D:
     return _shuffled_cells(LINE_AGENTS_PER_GROUP, 0, seed)
 
 
-def create_board(seed: int | None = None) -> Board:
-    cells = _shuffled_cells(AGENTS_PER_GROUP, VACANCIES, seed)
+def create_board(seed: int | None = None,
+                 group_a: int = AGENTS_PER_GROUP,
+                 group_b: int = AGENTS_PER_GROUP) -> Board:
+    vacancies = ROWS * COLS - group_a - group_b
+
+    if group_a < 0 or group_b < 0 or vacancies < 0:
+        raise ValueError("Group counts must be nonnegative and fit on the board")
+
+    cells = [GROUP_A] * group_a + [GROUP_B] * group_b + [EMPTY] * vacancies
+    Random(seed).shuffle(cells)
+
     return [cells[i:i + COLS] for i in range(0, ROWS * COLS, COLS)]
 
 
@@ -57,14 +66,27 @@ def neighbors_1d(board: Board1D, index: int) -> list[int]:
     ]
 
 
-def neighbors(board: Board, row: int, col: int) -> list[tuple[int, int]]:
-    """Return the surrounding cells without wrapping around the board."""
-    return [
-        (r, c)
-        for r in range(max(0, row - 1), min(len(board), row + 2))
-        for c in range(max(0, col - 1), min(len(board[0]), col + 2))
-        if (r, c) != (row, col)
-    ]
+def neighbors(board: Board, row: int, col: int, radius: int = 1):
+    return [(r, c) for r in range(max(0, row - radius), min(len(board), row + radius + 1))
+            for c in range(max(0, col - radius), min(len(board[0]), col + radius + 1))
+            if (r, c) != (row, col)]
+
+
+def neighbor_counts(board: Board, row: int, col: int, group: int, radius: int = 1):
+    cells = [board[r][c] for r, c in neighbors(board, row, col, radius)]
+    return cells.count(group), len(cells) - cells.count(EMPTY)
+
+def is_satisfied( board: Board, row: int, col: int, rule: str, radius: int = 1):
+    group = board[row][col]
+
+    if group == EMPTY:
+        raise ValueError("Cell is vacant")
+
+    if rule == "third" and radius != 1:
+        raise ValueError("The discrete third rule is defined only for radius=1")
+
+    same, occupied = neighbor_counts(board, row, col, group, radius)
+    return satisfies_rule(same, occupied, rule)
 
 
 def neighbors_3d(board: Board3D, layer: int, row: int, col: int) -> list[tuple[int, int, int]]:
@@ -77,12 +99,6 @@ def neighbors_3d(board: Board3D, layer: int, row: int, col: int) -> list[tuple[i
     ]
 
 
-def neighbor_counts(board: Board, row: int, col: int, group: int) -> tuple[int, int]:
-    """Count same-group and occupied neighbors for group A or B."""
-    cells = [board[r][c] for r, c in neighbors(board, row, col)]
-    return cells.count(group), len(cells) - cells.count(EMPTY)
-
-
 def satisfies_rule(same: int, occupied: int, rule: str) -> bool:
     if rule == "half":
         return 2 * same >= occupied
@@ -91,10 +107,3 @@ def satisfies_rule(same: int, occupied: int, rule: str) -> bool:
         return occupied == 0 or same >= (1 if occupied <= 4 else 2)
     raise ValueError(f"Unknown satisfaction rule: {rule}")
 
-
-def is_satisfied(board: Board, row: int, col: int, rule: str) -> bool:
-    group = board[row][col]
-    if group == EMPTY:
-        raise ValueError(f"Cell ({row}, {col}) is vacant, not an agent")
-    same, occupied = neighbor_counts(board, row, col, group)
-    return satisfies_rule(same, occupied, rule)
