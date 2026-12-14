@@ -26,9 +26,28 @@ def _shuffled_cells(agents_per_group: int, vacancies: int, seed: int | None) -> 
     return cells
 
 
-def create_board_1d(seed: int | None = None) -> Board1D:
-    """Shuffle 35 agents per group into Schelling's fully occupied line."""
-    return _shuffled_cells(LINE_AGENTS_PER_GROUP, 0, seed)
+def create_board_1d(seed: int | None = None,
+                   group_a: int = LINE_AGENTS_PER_GROUP,
+                   group_b: int = LINE_AGENTS_PER_GROUP) -> Board1D:
+    """Create a line; unequal counts delete agents from the same seeded start."""
+    if group_a < 0 or group_b < 0:
+        raise ValueError("Group counts must be nonnegative")
+
+    count = max(group_a, group_b)
+    cells = _shuffled_cells(count, 0, seed)
+    rng = Random(None if seed is None else 1000 + seed)
+    removed = set()
+    for group, keep in [(GROUP_A, group_a), (GROUP_B, group_b)]:
+        positions = [i for i, cell in enumerate(cells) if cell == group]
+        if keep < count:
+            rng.shuffle(positions)
+        removed.update(positions[:count - keep])
+    return [cell for i, cell in enumerate(cells) if i not in removed]
+
+
+def create_board(seed: int | None = None) -> Board:
+    cells = _shuffled_cells(AGENTS_PER_GROUP, VACANCIES, seed)
+    return [cells[i:i + COLS] for i in range(0, ROWS * COLS, COLS)]
 
 
 def create_board(seed: int | None = None,
@@ -57,11 +76,11 @@ def create_board_3d(seed: int | None = None) -> Board3D:
     ]
 
 
-def neighbors_1d(board: Board1D, index: int) -> list[int]:
-    """Return up to four neighbors on each side of an agent."""
+def neighbors_1d(board: Board1D, index: int, radius: int = LINE_RADIUS) -> list[int]:
+    """Return up to radius neighbors on each side of an agent."""
     return [
         i
-        for i in range(max(0, index - LINE_RADIUS), min(len(board), index + LINE_RADIUS + 1))
+        for i in range(max(0, index - radius), min(len(board), index + radius + 1))
         if i != index
     ]
 

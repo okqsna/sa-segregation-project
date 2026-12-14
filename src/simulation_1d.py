@@ -1,4 +1,4 @@
-"""Simulation of Schelling's linear model (1971, pp. 149-153).
+"""Simulation of Schelling's linear model (1971, pp. 149-154).
 
 People stand in a line with no vacancies (``create_board_1d``). Each looks at
 the four nearest people on either side, fewer near the ends of the line
@@ -7,7 +7,7 @@ others where the rule would be met and squeezes in there; distance is the
 number of people passed on the way.
 """
 import argparse
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from random import Random
 
 from src.board import (
@@ -27,6 +27,8 @@ class LinearResult:
     moves: int
     rounds: int
     reason: str  # "equilibrium", "no_moves", "cycle" or "max_rounds"
+    history: list[Board1D] = field(default_factory=list)
+    distance: int = 0
 
 
 def parse(text: str) -> Board1D:
@@ -38,17 +40,19 @@ def render(line: Board1D) -> str:
     return "".join(SYMBOLS[group] for group in line)
 
 
-def neighbor_counts(line: Board1D, i: int) -> tuple[int, int]:
+def neighbor_counts(line: Board1D, i: int, radius: int = LINE_RADIUS) -> tuple[int, int]:
     """Count same-group and total neighbors of the person at ``i``."""
-    around = [line[j] for j in neighbors_1d(line, i)]
+    around = [line[j] for j in neighbors_1d(line, i, radius)]
     return around.count(line[i]), len(around)
 
 
-def is_satisfied(line: Board1D, i: int, rule: str = "half") -> bool:
-    return satisfies_rule(*neighbor_counts(line, i), rule)
+def is_satisfied(line: Board1D, i: int, rule: str = "half", radius: int = LINE_RADIUS) -> bool:
+    return satisfies_rule(*neighbor_counts(line, i, radius), rule)
 
 
-def find_destination(line: Board1D, i: int, rule: str, rng: Random) -> int | None:
+def find_destination(line: Board1D, i: int, rule: str, rng: Random,
+                     radius: int = LINE_RADIUS, max_distance: int | None = None,
+                     min_share: float | None = None) -> int | None:
     """Return the nearest satisfactory gap for the person at ``i``.
 
     Gaps are numbered in the line without that person: gap ``g`` lies between
@@ -61,10 +65,15 @@ def find_destination(line: Board1D, i: int, rule: str, rng: Random) -> int | Non
     best_distance = None
     for g in range(len(others) + 1):
         distance = abs(g - i)
-        if g == i or (best_distance is not None and distance > best_distance):
+        if g == i or (max_distance is not None and distance > max_distance):
             continue
-        around = others[max(0, g - LINE_RADIUS):g] + others[g:g + LINE_RADIUS]
-        if not satisfies_rule(around.count(group), len(around), rule):
+        if best_distance is not None and distance > best_distance:
+            continue
+        around = others[max(0, g - radius):g] + others[g:g + radius]
+        same, total = around.count(group), len(around)
+        acceptable = (satisfies_rule(same, total, rule) if min_share is None
+                      else same >= min_share * total)
+        if not acceptable:
             continue
         if distance == best_distance:
             best.append(g)
@@ -74,47 +83,66 @@ def find_destination(line: Board1D, i: int, rule: str, rng: Random) -> int | Non
 
 
 def run(
-    line: Board1D, rule: str = "half", seed: int | None = None, max_rounds: int = MAX_ROUNDS,
+    line: Board1D, rule: str = "half", seed: int | None = None,
+    max_rounds: int = MAX_ROUNDS, save_history: bool = False,
+    radius: int = LINE_RADIUS, max_distance: int | None = None,
+    fallback_share: float | None = None,
 ) -> LinearResult:
-    """Move discontented people until equilibrium, a stalled round, a cycle or ``max_rounds``.
+    """Run the original start-of-round unhappy cohort, with optional travel limits.
 
-    Following Schelling, a round gives a turn to everyone discontented at its
-    start, from left to right. Anyone content when the turn comes stays, and
-    anyone who becomes discontent during the round waits for the next round.
-    A cycle is detected when a round starts from an arrangement of groups seen
-    before. The input line is not modified.
+    Both strict and fallback destinations respect max_distance. The original
+    satisfaction target is used throughout. Near the endpoints, fallback_share
+    applies to the actual available neighbors. The original gap is excluded.
+    'cycle' retains the original repeated-group-arrangement stopping convention;
+    it does not prove recurrence of the full stochastic state.
     """
+    if radius < 1 or max_rounds < 0:
+        raise ValueError("radius must be positive and max_rounds nonnegative")
+    if max_distance is not None and max_distance < 0:
+        raise ValueError("max_distance must be nonnegative")
+    if fallback_share is not None and not 0 <= fallback_share <= 1:
+        raise ValueError("fallback_share must be between 0 and 1")
+
     line = line[:]
     ids = list(range(len(line)))
     rng = Random(seed)
-    moves = 0
-    seen: set[tuple[int, ...]] = set()
+    moves = distance = 0
+    history = [line[:]] if save_history else []
+    seen = set()
+
+    def finish(rounds, reason):
+        return LinearResult(line, moves, rounds, reason, history, distance)
+
     for rounds in range(max_rounds):
-        turns = [ids[i] for i in range(len(line)) if not is_satisfied(line, i, rule)]
+        turns = [ids[i] for i in range(len(line)) if not is_satisfied(line, i, rule, radius)]
         if not turns:
-            return LinearResult(line, moves, rounds, "equilibrium")
+            return finish(rounds, "equilibrium")
         if tuple(line) in seen:
-            return LinearResult(line, moves, rounds, "cycle")
+            return finish(rounds, "cycle")
         seen.add(tuple(line))
         round_moves = 0
         for person in turns:
             i = ids.index(person)
-            if is_satisfied(line, i, rule):
+            if is_satisfied(line, i, rule, radius):
                 continue
-            g = find_destination(line, i, rule, rng)
-            if g is None:
+            gap = find_destination(line, i, rule, rng, radius, max_distance)
+            if gap is None and fallback_share is not None:
+                gap = find_destination(line, i, rule, rng, radius, max_distance, fallback_share)
+            if gap is None:
                 continue
             group = line.pop(i)
             ids.pop(i)
-            line.insert(g, group)
-            ids.insert(g, person)
+            line.insert(gap, group)
+            ids.insert(gap, person)
             round_moves += 1
+            distance += abs(gap - i)
         moves += round_moves
+        if save_history:
+            history.append(line[:])
         if round_moves == 0:
-            return LinearResult(line, moves, rounds + 1, "no_moves")
-    unsatisfied = any(not is_satisfied(line, i, rule) for i in range(len(line)))
-    return LinearResult(line, moves, max_rounds, "max_rounds" if unsatisfied else "equilibrium")
-
+            return finish(rounds + 1, "no_moves")
+    unhappy = any(not is_satisfied(line, i, rule, radius) for i in range(len(line)))
+    return finish(max_rounds, "max_rounds" if unhappy else "equilibrium")
 
 def clusters(line: Board1D) -> list[int]:
     """Lengths of the runs of consecutive people from the same group."""
