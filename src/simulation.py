@@ -19,9 +19,13 @@ class SimulationResult:
     history: list[Board] | None = None
 
 def agents(board: Board, order: str = "row_major") -> list[tuple[int, int]]:
+    """Agent positions in update order.
+
+    ``row_major`` starts in the upper-left corner (Schelling's Figure 8);
+    ``center_out`` starts nearest the centre (Figure 9).
     """
-     Agent positions in row-major order, starting from the upper-left corner.
-    """
+    if order not in ("row_major", "center_out"):
+        raise ValueError(f"Unknown update order: {order}")
     positions = [(r, c) for r, row in enumerate(board) for c, cell in enumerate(row) if cell != EMPTY]
 
     if order == "center_out":
@@ -80,21 +84,28 @@ def run(
 ) -> SimulationResult:
     """Move discontented agents until equilibrium, a stalled round, a cycle or ``max_rounds``.
 
-        Each round scans the agents present at its start in row-major order. An
-        agent still discontented when its turn comes moves at once, so later agents
-        see the updated board. Agents that arrived earlier in the same round are not
-        moved again until the next round. A cycle is detected when a round starts
-        from a board seen before. The input board is not modified.
+    Each round scans the agents present at its start in ``order`` (row-major
+    or centre-out). An agent still discontented when its turn comes moves at
+    once, so later agents see the updated board. Agents that arrived earlier in
+    the same round are not moved again until the next round. A cycle is
+    detected when a round starts from a board seen before. The input board is
+    not modified.
     """
     board = [row[:] for row in board]
     rng = Random(seed)
 
     history = [[row[:] for row in board]] if save_history else None
     moves = 0
+    seen: set[tuple[tuple[int, ...], ...]] = set()
 
     for rounds in range(max_rounds):
         if not discontented(board, rule, radius):
             return SimulationResult(board, moves, rounds, "equilibrium", history)
+
+        state = tuple(map(tuple, board))
+        if state in seen:
+            return SimulationResult(board, moves, rounds, "cycle", history)
+        seen.add(state)
 
         arrived = set()
         round_moves = 0

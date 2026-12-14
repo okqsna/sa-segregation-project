@@ -93,6 +93,32 @@ class RunTests(unittest.TestCase):
                             for r, c in agents(result.board)
                         ))
 
+    def test_update_order(self):
+        board = [[A, B, A], [B, A, B], [A, B, A]]
+        self.assertEqual(agents(board)[0], (0, 0))
+        self.assertEqual(agents(board, "center_out")[0], (1, 1))
+        self.assertEqual(sorted(agents(board, "center_out")), sorted(agents(board)))
+        with self.assertRaises(ValueError):
+            agents(board, "centre_out")
+
+    def test_history(self):
+        result = run(create_board(0), "half", seed=0, save_history=True)
+        self.assertEqual(len(result.history), result.rounds + 1)
+        self.assertEqual(result.history[0], create_board(0))
+        self.assertEqual(result.history[-1], result.board)
+
+    def test_larger_radius(self):
+        for seed in range(3):
+            with self.subTest(seed=seed):
+                start = create_board(seed)
+                result = run(start, "half", seed=seed, radius=2)
+                self.assertEqual(counts(result.board), counts(start))
+                self.assertEqual(result.reason, "equilibrium")
+                self.assertTrue(all(
+                    is_satisfied(result.board, r, c, "half", radius=2)
+                    for r, c in agents(result.board)
+                ))
+
 
 if __name__ == "__main__":
     unittest.main()

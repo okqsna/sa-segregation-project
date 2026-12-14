@@ -19,6 +19,8 @@ SYMBOLS = {GROUP_A: "+", GROUP_B: "0"}
 
 # Figure 1: odd and even digits from a column of random numbers (p. 149).
 FIGURE_1 = "0+000++0+00++00+++0++0++00++00++00++0+0+00+++0++00000+++000+00++0+0++0"
+# Figure 4: Figure 1 after 17 of the 35 zeros were removed by dice rolls (p. 152).
+FIGURE_4 = "+000+++00++0+++0++0++0++00++0++++0+++++00+++0+0+++0++"
 
 
 @dataclass

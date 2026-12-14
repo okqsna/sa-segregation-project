@@ -1,0 +1,11 @@
+[project]
+name = "sa-segregation-project"
+version = "0.1.0"
+description = "Replication of Schelling's (1971) dynamic models of segregation"
+requires-python = ">=3.13"
+dependencies = [
+    "ipykernel>=7.4.0",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "pandas>=3.1.2",
+]

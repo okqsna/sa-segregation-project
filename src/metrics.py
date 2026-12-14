@@ -22,6 +22,23 @@ def board_metrics(board, rule, radius=1):
         "unhappy_share": (sum(not is_satisfied(board, r, c, rule, radius) for r, c in positions) / n if n else np.nan)
     }
 
+def group_ratios(board, radius=1):
+    """Like-to-unlike neighbor ratio of each group, summed over its members.
+
+    This is Schelling's measure for unequal numbers (pp. 160-161): in Figure 13
+    the minority's ratio goes from about 1:2 to 2:1.
+    """
+    totals = {GROUP_A: [0, 0], GROUP_B: [0, 0]}
+    for r, row in enumerate(board):
+        for c, cell in enumerate(row):
+            if cell != EMPTY:
+                same, occupied = neighbor_counts(board, r, c, cell, radius)
+                totals[cell][0] += same
+                totals[cell][1] += occupied - same
+    return {f"like_unlike_{name}": (same / unlike if unlike else np.inf)
+            for name, (same, unlike) in zip("ab", (totals[GROUP_A], totals[GROUP_B]))}
+
+
 def summarize_metrics(experiments, column="rule"):
     rows = []
 

@@ -30,25 +30,17 @@ Schelling moved coins by hand and notes that "no exact rule for the order of mov
 
 On the 30 seeded boards (seeds 0–29), every run reached equilibrium: within 2–5 rounds and 44–72 moves under the half rule, and within 3 rounds and 10–26 moves under the third rule.
 
-## 1D line and 3D cube
+## 1D line
 
-The same method runs on the other two starting fields from `src/board.py`.
+**1D line (`src/simulation_1d.py`).** This follows Schelling's linear model (pp. 149–154), which has no vacancies:
 
-**1D line (`src/simulation_1d.py`).** This follows Schelling's linear model (pp. 149–153), which has no vacancies:
-
-- Each of the 70 people looks at the four nearest people on either side (`neighbors_1d`).
+- Each of the 70 people looks at the four nearest people on either side (`neighbors_1d`); `radius` changes this number.
 - A discontented person moves to the nearest *gap between two people* where the rule would be met, and squeezes in there. Distance is the number of people passed on the way.
 - As in the paper, a round gives a turn, from left to right, to everyone who was discontented when the round began. Anyone content by the time their turn comes stays; anyone who becomes discontent waits for the next round.
-- `python -m src.simulation_1d` runs Schelling's own Figure 1 line. It reproduces his count of 12 stars and 14 zeros discontented at the start, and his first move (the star second from the left passes six people).
+- `max_distance` limits how many people a mover may pass. If no satisfactory gap is within reach, `fallback_share` lets the mover settle for a smaller share of its own group, as in Schelling's "Restricted Movement" variant (pp. 153–154).
+- `python -m src.simulation_1d` runs Schelling's own Figure 1 line. It reproduces his count of 12 stars and 14 zeros discontented at the start, and his first move (the star second from the left passes six people). `FIGURE_4` holds his reduced line with 18 zeros (p. 152).
 
-**3D cube (`src/simulation_3d.py`).** This is a general n-dimensional version of the 2D code, applied to the 6 × 6 × 6 cube from `create_board_3d`:
-
-- Each agent looks at up to 26 surrounding cells, and moves to the nearest satisfactory vacancy by Manhattan distance in three axes.
-- Schelling's discrete "third" thresholds are defined only for up to eight neighbors, so in 3D `third` means an exact share: at least one third of occupied neighbors.
-- On a 2D board this module gives exactly the same result as `src/simulation.py`, which the tests check.
-- `python -m src.simulation_3d --seed 42 --rule half` prints the cube layer by layer before and after.
-
-**Cycles.** In 1D, a run can end in a `cycle`. Near an end of the line, two people from the same group can keep swapping places: each move makes the other one discontented. Schelling's rules do not exclude this, and it leaves only one to three people discontented. Cycles occurred in 10 of 30 random lines under the half rule and 13 under the third rule. They never occurred on the 2D board or in the 3D cube.
+**Cycles.** In 1D, a run can end in a `cycle`. Near an end of the line, two people from the same group can keep swapping places: each move makes the other one discontented. Schelling's rules do not exclude this, and it leaves only one to three people discontented. Cycles occurred in 10 of 30 random lines under the half rule and 7 of 30 with three neighbors on each side. They never occurred on the 2D board.
 
 ## Example
 

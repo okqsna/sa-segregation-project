@@ -4,7 +4,7 @@ from random import Random
 
 from src.board import GROUP_A, GROUP_B, create_board_1d
 from src.simulation_1d import (
-    FIGURE_1, clusters, find_destination, is_satisfied,
+    FIGURE_1, FIGURE_4, clusters, find_destination, is_satisfied,
     neighbor_counts, parse, render, run,
 )
 
@@ -67,6 +67,40 @@ class LinearTests(unittest.TestCase):
 
     def test_stuck(self):
         self.assertEqual(run(parse("+0")).reason, "no_moves")
+
+    def test_figure_4_discontents(self):
+        # "All the zeros are now discontent, and three of the stars" (p. 152).
+        line = parse(FIGURE_4)
+        self.assertEqual(Counter(line), {GROUP_A: 35, GROUP_B: 18})
+        unhappy = [line[i] for i in range(len(line)) if not is_satisfied(line, i)]
+        self.assertEqual(Counter(unhappy), {GROUP_A: 3, GROUP_B: 18})
+
+    def test_unequal_line_keeps_order(self):
+        # Removing agents from the seeded start, as Schelling did with dice.
+        full, reduced = create_board_1d(3), create_board_1d(3, group_a=35, group_b=18)
+        self.assertEqual(Counter(reduced), {GROUP_A: 35, GROUP_B: 18})
+        remaining = iter(full)
+        self.assertTrue(all(cell in remaining for cell in reduced))
+
+    def test_travel_limit_and_fallback(self):
+        # The zero finds a half-zero gap only 8 steps away; within 3 steps the
+        # best gap has 3 zeros among 7 neighbors, which meets a 3/8 fallback.
+        line = parse("0++++000+++")
+        self.assertEqual(find_destination(line, 0, "half", Random(0)), 8)
+        self.assertIsNone(find_destination(line, 0, "half", Random(0), max_distance=3))
+        self.assertEqual(find_destination(line, 0, "half", Random(0),
+                                          max_distance=3, min_share=3 / 8), 3)
+
+    def test_run_with_travel_limit(self):
+        for limit in (5, 15):
+            for fallback in (None, 3 / 8):
+                with self.subTest(limit=limit, fallback=fallback):
+                    start = create_board_1d(1, group_a=35, group_b=9)
+                    result = run(start, "half", seed=1, max_distance=limit,
+                                 fallback_share=fallback, save_history=True)
+                    self.assertEqual(Counter(result.line), Counter(start))
+                    self.assertLessEqual(result.distance, limit * result.moves)
+                    self.assertEqual(len(result.history), result.rounds + 1)
 
 
 if __name__ == "__main__":

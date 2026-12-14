@@ -94,6 +94,7 @@ class BoardTests(unittest.TestCase):
         for rule, required in [
             ("half", [0, 1, 1, 2, 2, 3, 3, 4, 4]),
             ("third", [0, 1, 1, 1, 1, 2, 2, 2, 2]),
+            ("two", [2, 2, 2, 2, 2, 2, 2, 2, 2]),
         ]:
             for occupied, minimum in enumerate(required):
                 for same in range(occupied + 1):

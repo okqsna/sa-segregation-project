@@ -45,11 +45,6 @@ def create_board_1d(seed: int | None = None,
     return [cell for i, cell in enumerate(cells) if i not in removed]
 
 
-def create_board(seed: int | None = None) -> Board:
-    cells = _shuffled_cells(AGENTS_PER_GROUP, VACANCIES, seed)
-    return [cells[i:i + COLS] for i in range(0, ROWS * COLS, COLS)]
-
-
 def create_board(seed: int | None = None,
                  group_a: int = AGENTS_PER_GROUP,
                  group_b: int = AGENTS_PER_GROUP) -> Board:
@@ -124,5 +119,9 @@ def satisfies_rule(same: int, occupied: int, rule: str) -> bool:
     if rule == "third":
         # Schelling's discrete approximation, rather than an exact 1/3 threshold.
         return occupied == 0 or same >= (1 if occupied <= 4 else 2)
+    if rule == "two":
+        # Figure 13: "a minimum of two neighbors of like color" (p. 160), an
+        # absolute count, so agents with fewer than two neighbors never qualify.
+        return same >= 2
     raise ValueError(f"Unknown satisfaction rule: {rule}")
 
