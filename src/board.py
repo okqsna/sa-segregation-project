@@ -59,18 +59,6 @@ def create_board(seed: int | None = None,
     return [cells[i:i + COLS] for i in range(0, ROWS * COLS, COLS)]
 
 
-def create_board_3d(seed: int | None = None) -> Board3D:
-    """Build a 6 × 6 × 6 board with one third of cells vacant."""
-    layer_size = CUBE_SIDE ** 2
-    cells_per_type = CUBE_SIDE ** 3 // 3
-    cells = _shuffled_cells(cells_per_type, cells_per_type, seed)
-    return [
-        [cells[start:start + CUBE_SIDE]
-         for start in range(layer, layer + layer_size, CUBE_SIDE)]
-        for layer in range(0, len(cells), layer_size)
-    ]
-
-
 def neighbors_1d(board: Board1D, index: int, radius: int = LINE_RADIUS) -> list[int]:
     """Return up to radius neighbors on each side of an agent."""
     return [
