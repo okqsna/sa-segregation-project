@@ -17,7 +17,7 @@ from src.simulation import run as run_board
 from src.simulation_1d import FIGURE_1, parse, run as run_line
 
 OUT = Path(__file__).parent
-GROUP_A, GROUP_B, VACANT = "#2a78d6", "#eb6834", "#e6e5e1"
+GROUP_A, GROUP_B, VACANT = "#00296f", "#7df9ff", "#F0F0F0"
 TEXT, MUTED, GRID = "#0b0b0b", "#52514e", "#d9d8d4"
 
 plt.rcParams.update({
