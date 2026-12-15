@@ -9,7 +9,7 @@ from matplotlib.patches import Patch
 def plot_boards(initial_board, result, rule, colors, radius=1):
     cmap = ListedColormap(colors)
 
-    fig, axes = plt.subplots(1, 2, figsize=(10, 5))
+    fig, axes = plt.subplots(1, 2, figsize=(11, 5))
     fig.suptitle(f"Rule: {rule}")
 
     for ax, board, title in zip(axes, [initial_board, result.board], ["Initial board", "Final board"]):
