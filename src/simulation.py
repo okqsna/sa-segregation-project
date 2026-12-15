@@ -155,6 +155,5 @@ def main() -> None:
     print(render(result.board))
     print(f"\nmoves={result.moves} rounds={result.rounds} reason={result.reason}")
 
-
 if __name__ == "__main__":
     main()
